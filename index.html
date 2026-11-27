@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Dados Malditos</title>
+  <meta name="claude:viewport-fit-sides" content="cover">
+
+  <!-- Tipografías de Google Fonts (si no hay internet, se usan las del sistema) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Unbounded:wght@500;700;800&display=swap">
+
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app">
+
+    <!-- ===== CABECERA ===== -->
+    <header class="cabecera">
+      <h1 class="logo">Dados <span>Malditos</span></h1>
+      <div class="cabecera-botones">
+        <button id="btn-reglas" class="boton-texto" type="button">Reglas</button>
+        <button id="btn-reiniciar" class="boton-texto" type="button">Reiniciar</button>
+      </div>
+    </header>
+
+    <!-- ===== PANEL DE ESTADO ===== -->
+    <section class="panel" aria-label="Estado de la partida">
+      <div class="dato dato-progreso">
+        <div class="fila-progreso">
+          <div class="dato-columna">
+            <span class="dato-etiqueta">Puntos</span>
+            <span class="dato-valor" id="dato-puntos">0</span>
+          </div>
+          <div class="dato-columna dato-meta">
+            <span class="dato-etiqueta">Meta</span>
+            <span class="dato-valor" id="dato-meta">0</span>
+          </div>
+        </div>
+        <div class="barra" aria-hidden="true"><div class="barra-relleno" id="barra-relleno"></div></div>
+      </div>
+      <div class="dato">
+        <span class="dato-etiqueta">Ronda</span>
+        <span class="dato-valor"><span id="dato-ronda">1</span><small id="dato-rondas-total">/8</small></span>
+      </div>
+      <div class="dato">
+        <span class="dato-etiqueta">Turnos</span>
+        <span class="dato-valor" id="dato-turnos">4</span>
+      </div>
+      <div class="dato">
+        <span class="dato-etiqueta">Monedas</span>
+        <span class="dato-valor dato-monedas" id="dato-monedas">$0</span>
+      </div>
+      <div class="mejoras-activas">
+        <span class="dato-etiqueta">Mejoras activas</span>
+        <div class="chips" id="lista-mejoras"></div>
+      </div>
+    </section>
+
+    <!-- Aviso que solo aparece en las rondas con jefe -->
+    <div class="aviso-jefe" id="aviso-jefe" hidden>
+      <span class="aviso-jefe-etiqueta" id="aviso-jefe-etiqueta">Jefe</span>
+      <p><strong id="jefe-nombre"></strong> <span id="jefe-regla"></span></p>
+    </div>
+
+    <main class="tablero">
+
+      <!-- ===== ZONA DE DADOS ===== -->
+      <section class="zona-juego">
+        <div class="mesa">
+          <!-- Los 5 dados se crean desde game.js -->
+          <div class="fila-dados" id="fila-dados"></div>
+          <p class="ayuda" id="ayuda"></p>
+        </div>
+
+        <div class="controles">
+          <div class="lanzamientos">
+            <span class="dato-etiqueta">Lanzamientos</span>
+            <div class="fichas-lanzamiento" id="fichas-lanzamiento"></div>
+          </div>
+          <div class="acciones">
+            <button id="btn-lanzar" class="boton boton-lanzar" type="button">Lanzar dados</button>
+            <button id="btn-puntuar" class="boton boton-puntuar" type="button" disabled>Puntuar</button>
+          </div>
+        </div>
+
+        <!-- Objetos de un solo uso -->
+        <div class="objetos">
+          <span class="dato-etiqueta" id="objetos-titulo">Objetos</span>
+          <div class="lista-objetos" id="lista-objetos"></div>
+        </div>
+
+        <!-- Marcador: muestra (base + dados) × multiplicador = total -->
+        <div class="marcador" id="marcador">
+          <p class="marcador-nombre" id="marcador-nombre">Elige una combinación</p>
+          <div class="marcador-calculo">
+            <div class="ficha ficha-base">
+              <span class="ficha-numero" id="marcador-base">0</span>
+              <span class="ficha-detalle" id="marcador-base-detalle">base + dados</span>
+            </div>
+            <span class="operador">×</span>
+            <div class="ficha ficha-mult">
+              <span class="ficha-numero" id="marcador-mult">0</span>
+              <span class="ficha-detalle" id="marcador-mult-detalle">mult</span>
+            </div>
+            <span class="operador">=</span>
+            <div class="marcador-total" id="marcador-total">0</div>
+          </div>
+        </div>
+
+        <!-- Mensajes del juego -->
+        <div class="mensajes">
+          <p class="mensaje" id="mensaje" aria-live="polite"></p>
+          <ol class="historial" id="historial"></ol>
+        </div>
+      </section>
+
+      <!-- ===== TABLA DE COMBINACIONES ===== -->
+      <aside class="zona-combos">
+        <h2 class="titulo-seccion">Combinaciones</h2>
+        <p class="formula-ayuda">Puntos = (base + suma de los dados que forman la combinación) × mult</p>
+        <ul class="lista-combos" id="lista-combos"></ul>
+      </aside>
+
+    </main>
+  </div>
+
+  <!-- ===== VENTANAS: tienda, pantalla final y reglas ===== -->
+  <div class="capa" id="capa" hidden>
+    <div class="ventana" role="dialog" aria-modal="true">
+
+      <!-- TIENDA -->
+      <section id="vista-tienda" class="vista" hidden>
+        <p class="ventana-antetitulo" id="tienda-antetitulo"></p>
+        <h2 class="ventana-titulo">La tienda</h2>
+        <ul class="premio" id="tienda-premio"></ul>
+        <p class="tienda-monedas">Tienes <strong id="tienda-monedas">$0</strong></p>
+        <div class="ofertas" id="ofertas"></div>
+        <p class="mensaje-tienda" id="mensaje-tienda" aria-live="polite"></p>
+        <div class="tienda-pie">
+          <button id="btn-renovar" class="boton boton-secundario" type="button">Renovar</button>
+          <div class="siguiente" id="siguiente-ronda"></div>
+          <button id="btn-siguiente" class="boton boton-lanzar" type="button">Siguiente ronda</button>
+        </div>
+      </section>
+
+      <!-- PANTALLA FINAL -->
+      <section id="vista-final" class="vista" hidden>
+        <p class="ventana-antetitulo" id="final-antetitulo"></p>
+        <h2 class="ventana-titulo" id="final-titulo"></h2>
+        <p class="final-texto" id="final-texto"></p>
+        <dl class="estadisticas" id="final-estadisticas"></dl>
+        <p class="dato-etiqueta">Mejoras de esta partida</p>
+        <div class="chips" id="final-mejoras"></div>
+        <button id="btn-otra-vez" class="boton boton-lanzar boton-ancho" type="button">Jugar otra vez</button>
+      </section>
+
+      <!-- REGLAS -->
+      <section id="vista-reglas" class="vista" hidden>
+        <p class="ventana-antetitulo">Cómo se juega</p>
+        <h2 class="ventana-titulo">Reglas</h2>
+        <ol class="reglas" id="lista-reglas"></ol>
+        <button id="btn-cerrar-reglas" class="boton boton-lanzar boton-ancho" type="button">Entendido</button>
+      </section>
+
+    </div>
+  </div>
+
+  <script src="game.js"></script>
+</body>
+</html>
