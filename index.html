@@ -6,22 +6,63 @@
   <title>Dados Malditos</title>
   <meta name="claude:viewport-fit-sides" content="cover">
 
-  <!-- Tipografías de Google Fonts (si no hay internet, se usan las del sistema) -->
+  <!-- Tipografía pixelada de Google Fonts (si no hay internet, se usa la del sistema) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Unbounded:wght@500;700;800&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jersey+10&display=swap">
 
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <div class="app">
+
+  <!-- ===== DECORACIÓN: lámpara y fichas de póker (no se pueden tocar) ===== -->
+  <div class="decoracion" aria-hidden="true">
+    <div class="luz"></div>
+    <div class="lampara"><span class="lampara-cable"></span><span class="lampara-pantalla"></span><span class="lampara-foco"></span></div>
+    <div class="fichas-poker">
+      <span class="ficha-poker roja"></span>
+      <span class="ficha-poker blanca"></span>
+      <span class="ficha-poker roja pequena"></span>
+    </div>
+  </div>
+
+  <!-- =========================================================
+       PANTALLA 1: MENÚ PRINCIPAL
+       ========================================================= -->
+  <section class="pantalla-menu" id="pantalla-menu">
+    <div class="menu-dados" id="menu-dados" aria-hidden="true"></div>
+    <h1 class="titulo-juego">Dados<br>Malditos</h1>
+    <p class="menu-subtitulo">Un juego de dados roguelike</p>
+
+    <nav class="tabla-madera menu-botones" aria-label="Menú principal">
+      <button id="menu-cargar" class="boton-menu" type="button">
+        <span>Cargar partida</span>
+        <small id="menu-cargar-detalle">No hay partida guardada</small>
+      </button>
+      <button id="menu-nueva" class="boton-menu boton-menu-principal" type="button">
+        <span>Partida nueva</span>
+        <small id="menu-nueva-detalle">Dificultad: Normal</small>
+      </button>
+      <button id="menu-opciones" class="boton-menu" type="button"><span>Opciones</span></button>
+      <button id="menu-reglas" class="boton-menu" type="button"><span>Cómo jugar</span></button>
+    </nav>
+
+    <p class="menu-aviso" id="menu-aviso" aria-live="polite"></p>
+    <p class="menu-record" id="menu-record"></p>
+  </section>
+
+  <!-- =========================================================
+       PANTALLA 2: EL JUEGO
+       ========================================================= -->
+  <div class="app" id="pantalla-juego" hidden>
 
     <!-- ===== CABECERA ===== -->
     <header class="cabecera">
-      <h1 class="logo">Dados <span>Malditos</span></h1>
+      <p class="logo">Dados Malditos</p>
       <div class="cabecera-botones">
-        <button id="btn-reglas" class="boton-texto" type="button">Reglas</button>
-        <button id="btn-reiniciar" class="boton-texto" type="button">Reiniciar</button>
+        <button id="btn-opciones" class="boton-madera boton-icono" type="button" aria-label="Opciones"></button>
+        <button id="btn-reglas" class="boton-madera" type="button">Reglas</button>
+        <button id="btn-menu" class="boton-madera" type="button">Menú</button>
       </div>
     </header>
 
@@ -31,7 +72,7 @@
         <div class="fila-progreso">
           <div class="dato-columna">
             <span class="dato-etiqueta">Puntos</span>
-            <span class="dato-valor" id="dato-puntos">0</span>
+            <span class="dato-valor dato-puntos" id="dato-puntos">0</span>
           </div>
           <div class="dato-columna dato-meta">
             <span class="dato-etiqueta">Meta</span>
@@ -42,7 +83,7 @@
       </div>
       <div class="dato">
         <span class="dato-etiqueta">Ronda</span>
-        <span class="dato-valor"><span id="dato-ronda">1</span><small id="dato-rondas-total">/8</small></span>
+        <span class="dato-valor con-icono"><span><span id="dato-ronda">1</span><small id="dato-rondas-total">/8</small></span><span id="icono-ronda"></span></span>
       </div>
       <div class="dato">
         <span class="dato-etiqueta">Turnos</span>
@@ -52,14 +93,17 @@
         <span class="dato-etiqueta">Monedas</span>
         <span class="dato-valor dato-monedas" id="dato-monedas">$0</span>
       </div>
-      <div class="mejoras-activas">
-        <span class="dato-etiqueta">Mejoras activas</span>
-        <div class="chips" id="lista-mejoras"></div>
-      </div>
     </section>
+
+    <!-- Mejoras compradas (iconos). Al tocar una se explica qué hace -->
+    <div class="mejoras-activas">
+      <span class="dato-etiqueta">Mejoras activas</span>
+      <div class="bandeja" id="lista-mejoras"></div>
+    </div>
 
     <!-- Aviso que solo aparece en las rondas con jefe -->
     <div class="aviso-jefe" id="aviso-jefe" hidden>
+      <span class="aviso-jefe-icono" id="aviso-jefe-icono"></span>
       <span class="aviso-jefe-etiqueta" id="aviso-jefe-etiqueta">Jefe</span>
       <p><strong id="jefe-nombre"></strong> <span id="jefe-regla"></span></p>
     </div>
@@ -74,10 +118,17 @@
           <p class="ayuda" id="ayuda"></p>
         </div>
 
+        <div class="lanzamientos">
+          <span class="dato-etiqueta">Lanzamientos</span>
+          <div class="fichas-lanzamiento" id="fichas-lanzamiento"></div>
+        </div>
+
         <div class="controles">
-          <div class="lanzamientos">
-            <span class="dato-etiqueta">Lanzamientos</span>
-            <div class="fichas-lanzamiento" id="fichas-lanzamiento"></div>
+          <!-- Objetos de un solo uso: toca uno para elegirlo y luego «Usar» -->
+          <div class="caja-objetos">
+            <span class="dato-etiqueta" id="objetos-titulo">Objetos</span>
+            <div class="ranuras" id="ranuras-objetos"></div>
+            <button id="btn-usar" class="boton-usar" type="button" disabled>Usar</button>
           </div>
           <div class="acciones">
             <button id="btn-lanzar" class="boton boton-lanzar" type="button">Lanzar dados</button>
@@ -85,14 +136,12 @@
           </div>
         </div>
 
-        <!-- Objetos de un solo uso -->
-        <div class="objetos">
-          <span class="dato-etiqueta" id="objetos-titulo">Objetos</span>
-          <div class="lista-objetos" id="lista-objetos"></div>
-        </div>
-
-        <!-- Marcador: muestra (base + dados) × multiplicador = total -->
+        <!-- Marcador: una máquina que calcula (base + dados) × mult = total -->
         <div class="marcador" id="marcador">
+          <div class="engranajes" aria-hidden="true">
+            <svg class="engranaje engranaje-grande" viewBox="0 0 100 100"><circle cx="50" cy="50" r="38" class="dientes"></circle><circle cx="50" cy="50" r="30" class="rueda"></circle><circle cx="50" cy="50" r="9" class="eje"></circle></svg>
+            <svg class="engranaje engranaje-chico" viewBox="0 0 100 100"><circle cx="50" cy="50" r="38" class="dientes"></circle><circle cx="50" cy="50" r="30" class="rueda"></circle><circle cx="50" cy="50" r="9" class="eje"></circle></svg>
+          </div>
           <p class="marcador-nombre" id="marcador-nombre">Elige una combinación</p>
           <div class="marcador-calculo">
             <div class="ficha ficha-base">
@@ -105,19 +154,21 @@
               <span class="ficha-detalle" id="marcador-mult-detalle">mult</span>
             </div>
             <span class="operador">=</span>
-            <div class="marcador-total" id="marcador-total">0</div>
+            <div class="tubo">
+              <span class="marcador-total" id="marcador-total">0</span>
+            </div>
           </div>
         </div>
 
-        <!-- Mensajes del juego -->
-        <div class="mensajes">
+        <!-- Mensajes del juego en una placa dorada -->
+        <div class="placa">
           <p class="mensaje" id="mensaje" aria-live="polite"></p>
-          <ol class="historial" id="historial"></ol>
         </div>
+        <ol class="historial" id="historial"></ol>
       </section>
 
-      <!-- ===== TABLA DE COMBINACIONES ===== -->
-      <aside class="zona-combos">
+      <!-- ===== PERGAMINO DE COMBINACIONES ===== -->
+      <aside class="pergamino">
         <h2 class="titulo-seccion">Combinaciones</h2>
         <p class="formula-ayuda">Puntos = (base + suma de los dados que forman la combinación) × mult</p>
         <ul class="lista-combos" id="lista-combos"></ul>
@@ -126,7 +177,9 @@
     </main>
   </div>
 
-  <!-- ===== VENTANAS: tienda, pantalla final y reglas ===== -->
+  <!-- =========================================================
+       VENTANAS: tienda, pantalla final, reglas y opciones
+       ========================================================= -->
   <div class="capa" id="capa" hidden>
     <div class="ventana" role="dialog" aria-modal="true">
 
@@ -152,8 +205,11 @@
         <p class="final-texto" id="final-texto"></p>
         <dl class="estadisticas" id="final-estadisticas"></dl>
         <p class="dato-etiqueta">Mejoras de esta partida</p>
-        <div class="chips" id="final-mejoras"></div>
-        <button id="btn-otra-vez" class="boton boton-lanzar boton-ancho" type="button">Jugar otra vez</button>
+        <div class="bandeja bandeja-final" id="final-mejoras"></div>
+        <div class="botones-final">
+          <button id="btn-otra-vez" class="boton boton-lanzar" type="button">Jugar otra vez</button>
+          <button id="btn-final-menu" class="boton boton-secundario" type="button">Menú principal</button>
+        </div>
       </section>
 
       <!-- REGLAS -->
@@ -162,6 +218,18 @@
         <h2 class="ventana-titulo">Reglas</h2>
         <ol class="reglas" id="lista-reglas"></ol>
         <button id="btn-cerrar-reglas" class="boton boton-lanzar boton-ancho" type="button">Entendido</button>
+      </section>
+
+      <!-- OPCIONES -->
+      <section id="vista-opciones" class="vista" hidden>
+        <p class="ventana-antetitulo">Ajustes</p>
+        <h2 class="ventana-titulo">Opciones</h2>
+        <div class="lista-opciones" id="lista-opciones"></div>
+        <div class="opciones-pie">
+          <button id="btn-borrar-datos" class="boton boton-peligro" type="button">Borrar datos guardados</button>
+          <button id="btn-cerrar-opciones" class="boton boton-lanzar" type="button">Listo</button>
+        </div>
+        <p class="mensaje-tienda" id="mensaje-opciones" aria-live="polite"></p>
       </section>
 
     </div>

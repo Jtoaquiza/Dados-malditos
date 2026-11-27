@@ -27,6 +27,13 @@ Juego de dados *roguelike* en español, inspirado en Balatro y Yahtzee. Funciona
 | Yahtzee      |  100 |  ×10 |
 | Suma total   |    0 |   ×1 |
 
+### Menú, opciones y guardado
+
+- El menú inicial tiene **Cargar partida**, **Partida nueva**, **Opciones** y **Cómo jugar**.
+- La partida se **guarda sola** en el navegador (con `localStorage`). Puedes cerrar la página y seguir después con «Cargar partida».
+- En **Opciones** eliges la dificultad (Fácil, Normal o Difícil), la velocidad de los dados, los efectos de sonido y si se marca la mejor combinación.
+- El menú muestra tu **récord**: rondas superadas, puntos y victorias.
+
 ## Archivos
 
 | Archivo      | Qué contiene |
@@ -43,5 +50,8 @@ Al principio de `game.js` están las listas de datos:
 - `COMBINACIONES`: puntos base y multiplicador de cada combinación.
 - `MEJORAS`: todo lo que se vende en la tienda.
 - `JEFES` y `JEFE_FINAL`: las reglas de los jefes.
+- `DIFICULTADES` y `LISTA_OPCIONES`: lo que aparece en la ventana de opciones.
+- `ICONOS`: los dibujos en pixel art. Cada icono es una cuadrícula de 9×9 letras, y cada letra es un color.
+- `SONIDOS`: los pitidos del juego, hechos con notas (frecuencia y duración).
 
 Para añadir una mejora o un jefe nuevo, copia un bloque de la lista y cambia sus datos. El comentario encima de cada lista explica qué significa cada campo.
