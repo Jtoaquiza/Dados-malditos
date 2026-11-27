@@ -238,6 +238,15 @@ button:focus-visible {
   border-radius: 0 0 40px 40px;
   background: var(--laton-claro);
   box-shadow: 0 0 34px 16px var(--luz-dorada);
+  animation: parpadeo 7s steps(1) infinite;
+}
+
+@keyframes parpadeo {
+  0%, 100% { opacity: 1; }
+  91%      { opacity: 0.55; }
+  92%      { opacity: 1; }
+  94%      { opacity: 0.7; }
+  95%      { opacity: 1; }
 }
 
 .fichas-poker {
@@ -309,12 +318,6 @@ button:focus-visible {
     0 0 40px var(--luz-dorada);
 }
 
-.menu-subtitulo {
-  margin: -4px 0 6px;
-  color: var(--texto-suave);
-  font-size: 1.05rem;
-}
-
 .menu-botones {
   width: min(100%, 340px);
   display: flex;
@@ -358,13 +361,6 @@ button:focus-visible {
 }
 
 .boton-menu-principal small { color: var(--madera-borde); text-shadow: none; }
-
-.menu-aviso {
-  margin: 0;
-  max-width: 34ch;
-  min-height: 1.4em;
-  color: var(--laton-claro);
-}
 
 .menu-record {
   margin: 0;
@@ -495,8 +491,12 @@ button:focus-visible {
   height: 100%;
   width: 0;
   background: repeating-linear-gradient(90deg, var(--laton-claro) 0 6px, var(--laton) 6px 8px);
+  background-size: 16px 100%;
   transition: width 0.5s ease;
+  animation: avanzar-barra 0.8s linear infinite; /* las rayas se mueven */
 }
+
+@keyframes avanzar-barra { to { background-position: 16px 0; } }
 
 /* Mejoras activas: bandeja con iconos */
 .mejoras-activas {
@@ -656,11 +656,13 @@ button:focus-visible {
   grid-template-columns: repeat(3, 1fr);
   grid-template-rows: repeat(3, 1fr);
   cursor: pointer;
+  --alto: 0px; /* cuánto está levantado el dado (los guardados suben) */
+  transform: translateY(var(--alto));
   transition: transform 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
 }
 
 span.dado { cursor: default; }
-.dado:hover:not(:disabled):not(span) { transform: translateY(-3px); }
+.dado:hover:not(:disabled):not(span) { transform: translateY(calc(var(--alto) - 3px)) rotate(-3deg); }
 .dado:disabled { cursor: default; }
 
 /* Cada punto del dado (cuadrado, estilo pixel). Solo se ven los necesarios */
@@ -718,7 +720,8 @@ span.dado { cursor: default; }
 /* Dado GUARDADO: se levanta, brilla en dorado y muestra un candado */
 .dado.bloqueado,
 .dado.bloqueado:hover:not(:disabled) {
-  transform: translateY(-10px);
+  --alto: -10px;
+  transform: translateY(var(--alto));
   border-color: var(--laton-oscuro);
   box-shadow:
     0 0 0 3px var(--laton-claro),
@@ -813,6 +816,14 @@ body.rapido .dado.rodando { animation-duration: 0.28s; }
 .ficha-lanzamiento.llena {
   background: radial-gradient(circle at 35% 35%, var(--laton-claro), var(--laton) 55%, var(--laton-oscuro));
   box-shadow: 0 0 8px var(--luz-dorada);
+}
+
+/* La moneda del lanzamiento que acabas de gastar gira */
+.ficha-lanzamiento.gastada { animation: gastar 0.5s ease-out; }
+
+@keyframes gastar {
+  0%   { transform: scale(1.4) rotateY(0); background: var(--laton-claro); box-shadow: 0 0 14px var(--luz-dorada); }
+  100% { transform: scale(1) rotateY(360deg); }
 }
 
 .controles {
@@ -1113,16 +1124,10 @@ body.rapido .dado.rodando { animation-duration: 0.28s; }
 .pergamino::after { bottom: -14px; }
 
 .titulo-seccion {
-  margin: 0;
+  margin: 0 0 10px;
   font-weight: 700;
   font-size: 1.5rem;
   color: var(--tinta);
-}
-
-.formula-ayuda {
-  margin: 2px 0 12px;
-  font-size: 0.85rem;
-  color: var(--tinta-suave);
 }
 
 .lista-combos {
@@ -1236,6 +1241,12 @@ body.rapido .dado.rodando { animation-duration: 0.28s; }
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.06em;
+  animation: brillar 1.4s ease-in-out infinite;
+}
+
+@keyframes brillar {
+  0%, 100% { box-shadow: 0 0 0 0 transparent; }
+  50%      { box-shadow: 0 0 10px 2px var(--luz-dorada); }
 }
 
 /* ---------- 16. VENTANAS (tienda, final, reglas, opciones) ---------- */
@@ -1320,6 +1331,17 @@ body.rapido .dado.rodando { animation-duration: 0.28s; }
 
 .premio strong { color: var(--laton-claro); }
 
+/* Cada línea del premio aparece un poco después que la anterior */
+.premio li { animation: aparecer 0.35s ease-out backwards; }
+.premio li:nth-child(2) { animation-delay: 0.15s; }
+.premio li:nth-child(3) { animation-delay: 0.3s; }
+.premio li:nth-child(4) { animation-delay: 0.45s; }
+
+@keyframes aparecer {
+  from { opacity: 0; transform: translateX(-16px); }
+  to   { opacity: 1; transform: none; }
+}
+
 .tienda-monedas {
   margin: 0;
   font-size: 1.15rem;
@@ -1355,6 +1377,24 @@ body.rapido .dado.rodando { animation-duration: 0.28s; }
 .oferta[data-tipo="objeto"] { --color-tipo: var(--rojo-tinta); }
 
 .oferta.vendida { opacity: 0.55; }
+
+/* Las tarjetas entran como cartas repartidas, una tras otra */
+.oferta.nueva { animation: repartir 0.45s ease-out backwards; }
+.oferta.nueva:nth-child(2) { animation-delay: 0.1s; }
+.oferta.nueva:nth-child(3) { animation-delay: 0.2s; }
+
+@keyframes repartir {
+  from { opacity: 0; transform: translateY(40px) rotate(-6deg) scale(0.9); }
+  to   { opacity: 1; transform: none; }
+}
+
+.oferta.comprada { animation: comprada 0.4s ease-out; }
+
+@keyframes comprada {
+  0%   { transform: scale(1); }
+  40%  { transform: scale(1.06); box-shadow: 0 0 0 3px var(--laton-claro), 0 0 24px var(--luz-dorada); }
+  100% { transform: scale(1); }
+}
 
 .oferta-icono {
   width: 48px;
@@ -1562,7 +1602,128 @@ body.rapido .dado.rodando { animation-duration: 0.28s; }
   gap: 12px;
 }
 
-/* ---------- 17. PANTALLAS ANCHAS Y CELULAR ---------- */
+/* ---------- 17. EFECTOS: números, chispas, carteles y temblores ---------- */
+
+/* Números que suben y se desvanecen ("+6", "×3", "-$4") */
+.numero-flotante {
+  position: fixed;
+  z-index: 80;
+  pointer-events: none;
+  font-family: var(--fuente);
+  font-size: 1.7rem;
+  line-height: 1;
+  white-space: nowrap;
+  text-shadow:
+    2px 0 0 var(--madera-borde), -2px 0 0 var(--madera-borde),
+    0 2px 0 var(--madera-borde), 0 -2px 0 var(--madera-borde),
+    0 4px 0 var(--madera-borde);
+  animation: flotar-numero 0.95s ease-out forwards;
+}
+
+.numero-flotante.azul { color: var(--azul); }
+.numero-flotante.rojo { color: var(--rojo); }
+.numero-flotante.oro { color: var(--laton-claro); }
+.numero-flotante.violeta { color: var(--violeta); }
+
+@keyframes flotar-numero {
+  0%   { opacity: 0; transform: translate(-50%, -20%) scale(0.6); }
+  15%  { opacity: 1; transform: translate(-50%, -90%) scale(1.3); }
+  100% { opacity: 0; transform: translate(-50%, -280%) scale(1); }
+}
+
+/* Chispas: cuadraditos que salen volando (la dirección viene de --dx y --dy) */
+.chispa {
+  position: fixed;
+  z-index: 80;
+  width: 7px;
+  height: 7px;
+  pointer-events: none;
+  animation: chispa 0.85s cubic-bezier(0.2, 0.7, 0.4, 1) forwards;
+}
+
+@keyframes chispa {
+  0%   { opacity: 1; transform: translate(-50%, -50%); }
+  100% { opacity: 0; transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy) + 40px)) rotate(180deg) scale(0.4); }
+}
+
+/* Cartel grande en la parte baja de la mesa (no tapa los dados) */
+.cartel {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 10px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  pointer-events: none;
+  opacity: 0;
+}
+
+.cartel span {
+  padding: 4px 22px;
+  border: 3px solid var(--laton);
+  border-radius: 6px;
+  background: var(--vetas), linear-gradient(180deg, var(--madera), var(--madera-oscura));
+  box-shadow: 0 0 0 3px var(--madera-borde), 0 10px 24px var(--sombra);
+  font-size: clamp(1.6rem, 6vw, 2.4rem);
+  color: var(--texto);
+  text-shadow: 0 3px 0 var(--madera-borde);
+  white-space: nowrap;
+  transform: rotate(-4deg);
+}
+
+.cartel.grande span {
+  border-color: var(--laton-claro);
+  color: var(--laton-claro);
+  font-size: clamp(1.9rem, 7vw, 2.9rem);
+  box-shadow: 0 0 0 3px var(--madera-borde), 0 0 34px 6px var(--luz-dorada);
+}
+
+.cartel.jefe span {
+  border-color: var(--rojo);
+  background: var(--vetas), linear-gradient(180deg, var(--rojo-oscuro), var(--rojo-fondo));
+  color: var(--rosa);
+}
+
+.cartel.visible { animation: cartel 1.3s ease-out forwards; }
+body.rapido .cartel.visible { animation-duration: 0.6s; }
+
+@keyframes cartel {
+  0%   { opacity: 0; transform: scale(2); }
+  14%  { opacity: 1; transform: scale(0.94); }
+  22%  { transform: scale(1); }
+  78%  { opacity: 1; transform: scale(1); }
+  100% { opacity: 0; transform: scale(1.06); }
+}
+
+/* Los dados que cuentan saltan; los que caen se aplastan un poco */
+.dado.contando { animation: contando 0.3s ease-out; }
+.dado.aterriza { animation: aterriza 0.26s ease-out; }
+
+@keyframes contando {
+  0%   { transform: translateY(var(--alto)) scale(1); }
+  40%  { transform: translateY(calc(var(--alto) - 10px)) scale(1.18); filter: brightness(1.25); }
+  100% { transform: translateY(var(--alto)) scale(1); }
+}
+
+@keyframes aterriza {
+  0%   { transform: translateY(var(--alto)) scale(1.14, 0.82); }
+  60%  { transform: translateY(var(--alto)) scale(0.95, 1.06); }
+  100% { transform: translateY(var(--alto)) scale(1); }
+}
+
+/* Temblor de la pantalla en las jugadas grandes */
+.temblor { animation: temblor 0.4s linear; }
+
+@keyframes temblor {
+  0%, 100% { transform: translate(0, 0); }
+  20%      { transform: translate(-6px, 3px); }
+  40%      { transform: translate(5px, -4px); }
+  60%      { transform: translate(-4px, -2px); }
+  80%      { transform: translate(3px, 3px); }
+}
+
+/* ---------- 18. PANTALLAS ANCHAS Y CELULAR ---------- */
 @media (min-width: 1240px) {
   .fichas-poker { display: block; }
 }
@@ -1608,14 +1769,25 @@ body.rapido .dado.rodando { animation-duration: 0.28s; }
   .cabecera-botones .boton-madera { padding: 6px 9px; }
 }
 
-/* ---------- 18. MENOS MOVIMIENTO (accesibilidad) ---------- */
+/* ---------- 19. MENOS MOVIMIENTO (accesibilidad) ---------- */
 @media (prefers-reduced-motion: reduce) {
   .dado.rodando,
   .dado.bloqueado .candado,
+  .dado.contando,
+  .dado.aterriza,
   .dado-menu,
   .salto,
   .aviso-jefe,
   .ventana,
+  .temblor,
+  .oferta.nueva,
+  .oferta.comprada,
+  .premio li,
+  .barra-relleno,
+  .etiqueta-mejor,
+  .lampara-foco,
+  .ficha-lanzamiento.gastada,
   .marcador.trabajando .engranaje { animation: none; }
+  .cartel.visible { animation: none; opacity: 1; }
   * { transition-duration: 0.01ms !important; }
 }

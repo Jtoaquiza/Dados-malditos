@@ -11,9 +11,9 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jersey+10&display=swap">
 
-  <!-- El "?v=2" es la versión: súbelo (v=3, v=4…) cada vez que cambies el CSS o el JS,
+  <!-- El "?v=3" es la versión: súbelo (v=4, v=5…) cada vez que cambies el CSS o el JS,
        así el navegador descarga los archivos nuevos en vez de usar los guardados -->
-  <link rel="stylesheet" href="style.css?v=2">
+  <link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 
@@ -34,22 +34,20 @@
   <section class="pantalla-menu" id="pantalla-menu">
     <div class="menu-dados" id="menu-dados" aria-hidden="true"></div>
     <h1 class="titulo-juego">Dados<br>Malditos</h1>
-    <p class="menu-subtitulo">Un juego de dados roguelike</p>
 
     <nav class="tabla-madera menu-botones" aria-label="Menú principal">
-      <button id="menu-cargar" class="boton-menu" type="button">
+      <!-- «Cargar partida» solo aparece si hay una partida guardada -->
+      <button id="menu-cargar" class="boton-menu boton-menu-principal" type="button" hidden>
         <span>Cargar partida</span>
-        <small id="menu-cargar-detalle">No hay partida guardada</small>
+        <small id="menu-cargar-detalle"></small>
       </button>
-      <button id="menu-nueva" class="boton-menu boton-menu-principal" type="button">
-        <span>Partida nueva</span>
-        <small id="menu-nueva-detalle">Dificultad: Normal</small>
+      <button id="menu-nueva" class="boton-menu" type="button">
+        <span id="menu-nueva-texto">Partida nueva</span>
       </button>
       <button id="menu-opciones" class="boton-menu" type="button"><span>Opciones</span></button>
       <button id="menu-reglas" class="boton-menu" type="button"><span>Cómo jugar</span></button>
     </nav>
 
-    <p class="menu-aviso" id="menu-aviso" aria-live="polite"></p>
     <p class="menu-record" id="menu-record"></p>
   </section>
 
@@ -98,7 +96,7 @@
     </section>
 
     <!-- Mejoras compradas (iconos). Al tocar una se explica qué hace -->
-    <div class="mejoras-activas">
+    <div class="mejoras-activas" id="fila-mejoras">
       <span class="dato-etiqueta">Mejoras activas</span>
       <div class="bandeja" id="lista-mejoras"></div>
     </div>
@@ -118,6 +116,8 @@
           <!-- Los 5 dados se crean desde game.js -->
           <div class="fila-dados" id="fila-dados"></div>
           <p class="ayuda" id="ayuda"></p>
+          <!-- Cartel grande que aparece un momento: «¡Trío!», «Ronda 3», «¡Meta superada!» -->
+          <div class="cartel" id="cartel" aria-hidden="true"><span id="cartel-texto"></span></div>
         </div>
 
         <div class="lanzamientos">
@@ -172,7 +172,6 @@
       <!-- ===== PERGAMINO DE COMBINACIONES ===== -->
       <aside class="pergamino">
         <h2 class="titulo-seccion">Combinaciones</h2>
-        <p class="formula-ayuda">Puntos = (base + suma de los dados que forman la combinación) × mult</p>
         <ul class="lista-combos" id="lista-combos"></ul>
       </aside>
 
@@ -237,6 +236,6 @@
     </div>
   </div>
 
-  <script src="game.js?v=2"></script>
+  <script src="game.js?v=3"></script>
 </body>
 </html>

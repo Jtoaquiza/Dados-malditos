@@ -19,7 +19,8 @@
     13. Tienda y objetos
     14. Guardar y cargar la partida
     15. Dibujar en pantalla
-    16. Eventos e inicio
+    16. Animaciones y números
+    17. Eventos e inicio
    ============================================================ */
 
 
@@ -52,7 +53,7 @@ const CONFIG = {
   pausaFinDeRonda: 1200,       // espera antes de abrir la tienda o la pantalla final
   pausaFinDeRondaRapida: 600,
 
-  jugadasEnHistorial: 4,
+  jugadasEnHistorial: 3,
 };
 
 // Cada dificultad cambia las metas (multiplicándolas) y el dinero inicial.
@@ -72,6 +73,7 @@ const DIFICULTADES = {
      ejemplo     → dados pequeños que se dibujan en el pergamino
      base        → puntos base
      mult        → multiplicador
+     grande      → (opcional) true para celebrarla con chispas y temblor
      detectar    → función que recibe los valores de los dados
                    (ej. [3, 3, 5, 1, 3]) y devuelve las POSICIONES
                    de los dados que forman la combinación
@@ -82,10 +84,10 @@ const COMBINACIONES = [
   { id: "pareja",      nombre: "Pareja",       descripcion: "2 dados iguales",           ejemplo: [6, 6],          base: 10,  mult: 2,  detectar: (v) => buscarIguales(v, 2) },
   { id: "doblePareja", nombre: "Doble pareja", descripcion: "2 parejas distintas",       ejemplo: [5, 5, 2, 2],    base: 20,  mult: 2,  detectar: buscarDoblePareja },
   { id: "trio",        nombre: "Trío",         descripcion: "3 dados iguales",           ejemplo: [4, 4, 4],       base: 30,  mult: 3,  detectar: (v) => buscarIguales(v, 3) },
-  { id: "escalera",    nombre: "Escalera",     descripcion: "1-2-3-4-5 o 2-3-4-5-6",     ejemplo: [1, 2, 3, 4, 5], base: 40,  mult: 4,  detectar: buscarEscalera },
-  { id: "full",        nombre: "Full house",   descripcion: "Un trío y una pareja",      ejemplo: [3, 3, 3, 2, 2], base: 35,  mult: 4,  detectar: buscarFullHouse },
-  { id: "poker",       nombre: "Póker",        descripcion: "4 dados iguales",           ejemplo: [5, 5, 5, 5],    base: 60,  mult: 7,  detectar: (v) => buscarIguales(v, 4) },
-  { id: "yahtzee",     nombre: "Yahtzee",      descripcion: "5 dados iguales",           ejemplo: [6, 6, 6, 6, 6], base: 100, mult: 10, detectar: (v) => buscarIguales(v, 5) },
+  { id: "escalera",    nombre: "Escalera",     descripcion: "1-2-3-4-5 o 2-3-4-5-6",     ejemplo: [1, 2, 3, 4, 5], base: 40,  mult: 4,  detectar: buscarEscalera,               grande: true },
+  { id: "full",        nombre: "Full house",   descripcion: "Un trío y una pareja",      ejemplo: [3, 3, 3, 2, 2], base: 35,  mult: 4,  detectar: buscarFullHouse,              grande: true },
+  { id: "poker",       nombre: "Póker",        descripcion: "4 dados iguales",           ejemplo: [5, 5, 5, 5],    base: 60,  mult: 7,  detectar: (v) => buscarIguales(v, 4), grande: true },
+  { id: "yahtzee",     nombre: "Yahtzee",      descripcion: "5 dados iguales",           ejemplo: [6, 6, 6, 6, 6], base: 100, mult: 10, detectar: (v) => buscarIguales(v, 5), grande: true },
   { id: "suma",        nombre: "Suma total",   descripcion: "Siempre vale: los 5 dados", ejemplo: [],              base: 0,   mult: 1,  detectar: todasLasPosiciones },
 ];
 
@@ -482,23 +484,38 @@ const SONIDOS = {
   ganar:   { forma: "triangle", notas: [[523, 0.1], [659, 0.1], [784, 0.1], [1047, 0.3]] },
   perder:  { forma: "sawtooth", notas: [[392, 0.15], [330, 0.15], [262, 0.4]] },
   boton:   { forma: "square",   notas: [[520, 0.04]] },
+  mult:    { forma: "sawtooth", notas: [[220, 0.06], [330, 0.1]] },
+  grande:  { forma: "triangle", notas: [[523, 0.08], [784, 0.08], [1047, 0.08], [1568, 0.25]] },
+  moneda:  { forma: "square",   notas: [[1319, 0.05], [1760, 0.09]] },
 };
 
 let audio = null; // se crea con el primer sonido (el navegador exige un clic antes)
 
-function sonar(nombre) {
-  if (!opciones.sonido) return;
+// Prepara el audio del navegador. Devuelve false si no hay sonido.
+function prepararAudio() {
+  if (!opciones.sonido) return false;
   try {
     if (audio === null) audio = new (window.AudioContext || window.webkitAudioContext)();
-    const sonido = SONIDOS[nombre];
-    let momento = audio.currentTime;
-    for (const [frecuencia, duracion] of sonido.notas) {
-      tocarNota(frecuencia, momento, duracion, sonido.forma);
-      momento += duracion;
-    }
+    return true;
   } catch (error) {
-    // Si el navegador no permite sonido, el juego sigue en silencio
+    return false; // si el navegador no permite sonido, el juego sigue en silencio
   }
+}
+
+function sonar(nombre) {
+  if (!prepararAudio()) return;
+  const sonido = SONIDOS[nombre];
+  let momento = audio.currentTime;
+  for (const [frecuencia, duracion] of sonido.notas) {
+    tocarNota(frecuencia, momento, duracion, sonido.forma);
+    momento += duracion;
+  }
+}
+
+// Una sola nota corta. Al contar los dados, cada nota sale más aguda.
+function sonarTono(frecuencia) {
+  if (!prepararAudio()) return;
+  tocarNota(frecuencia, audio.currentTime, 0.07, "square");
 }
 
 function tocarNota(frecuencia, inicio, duracion, forma) {
@@ -730,10 +747,13 @@ const estado = {
   comboSeleccionada: null,   // id de la combinación elegida, o null si no hay
   dobleMult: false,          // true si el Amuleto doble está activo
   animando: false,           // true mientras los dados están girando
+  contando: false,           // true mientras se cuentan los puntos (animación de puntuar)
 
   // Tienda
   ofertas: [],               // { mejora, combo, vendida }
   premio: [],                // líneas que explican el dinero ganado: { texto, monedas }
+  monedasAntesDelPremio: 0,  // para que el dinero suba contando al abrir la tienda
+  ofertasNuevas: false,      // true justo después de sortear ofertas (para animarlas)
   mensajeTienda: "",
 
   // Mensajes
@@ -879,6 +899,13 @@ function empezarRonda() {
   } else {
     estado.mensaje = `Ronda ${estado.ronda}: consigue ${metaActual()} puntos en ${estado.turnosRestantes} turnos.`;
   }
+
+  // Cartel grande sobre la mesa
+  if (jefe) {
+    mostrarCartel(`¡Jefe! ${jefe.nombre}`, "jefe");
+  } else {
+    mostrarCartel(`Ronda ${estado.ronda}`, "");
+  }
   empezarTurno();
 }
 
@@ -903,7 +930,7 @@ function empezarTurno() {
 
 // Se puede tocar algo del tablero solo si estamos jugando y nada se mueve.
 function puedeJugar() {
-  return estado.pantalla === "juego" && estado.fase === "jugando" && !estado.animando;
+  return estado.pantalla === "juego" && estado.fase === "jugando" && !estado.animando && !estado.contando;
 }
 
 // Espera un momento (para que se vean los puntos) y luego hace "accion".
@@ -936,12 +963,15 @@ function ganarRonda() {
 
   let total = 0;
   for (const linea of estado.premio) total += linea.monedas;
+  estado.monedasAntesDelPremio = estado.monedas;
   estado.monedas += total;
   estado.stats.monedasGanadas += total;
   estado.stats.rondasSuperadas++;
 
   estado.mensaje += ` <strong>¡Meta superada!</strong>`;
   sonar("ganar");
+  mostrarCartel("¡Meta superada!", "grande");
+  chispas(document.getElementById("dato-puntos"), 45);
 
   esperarYLuego(() => {
     if (estado.ronda === totalRondas()) {
@@ -954,6 +984,7 @@ function ganarRonda() {
 
 function perderRonda() {
   estado.mensaje += ` Se acabaron los turnos.`;
+  mostrarCartel("Sin turnos", "jefe");
   esperarYLuego(() => {
     sonar("perder");
     terminarPartida("derrota");
@@ -1030,15 +1061,29 @@ function lanzarDados() {
   estado.ultimaJugada = null;
   sonar("lanzar");
 
+  // Posiciones de los dados que se lanzaron (para el efecto al caer)
+  const lanzados = [];
+  estado.dados.forEach((dado, posicion) => {
+    if (!dado.bloqueado) lanzados.push(posicion);
+  });
+
   // Animación: mientras "animando" es true, los dados libres muestran
   // caras al azar. Al terminar se ve el valor real.
   estado.animando = true;
   dibujarTodo();
+  // La moneda del lanzamiento gastado gira
+  animarElemento(document.querySelectorAll(".ficha-lanzamiento")[estado.lanzamientosRestantes], "gastada", 500);
+
   const intervalo = setInterval(dibujarDados, 80);
   setTimeout(() => {
     clearInterval(intervalo);
     estado.animando = false;
     dibujarTodo();
+    // Al caer, los dados se aplastan un poquito
+    const elementos = document.querySelectorAll("#fila-dados .dado");
+    for (const posicion of lanzados) {
+      animarElemento(elementos[posicion], "aterriza", 260);
+    }
   }, tiempoAnimacion());
 }
 
@@ -1172,12 +1217,24 @@ function mejorCombinacion() {
   return mejorId;
 }
 
-// Anota la combinación elegida y decide qué pasa después.
-function puntuar() {
+// Anota la combinación elegida: primero la animación que cuenta los puntos,
+// después se suman y se decide qué pasa (seguir, ganar o perder).
+// "async" permite usar "await" para esperar a que termine la animación.
+async function puntuar() {
   if (!puedeJugar()) return;
   const resultado = resultadoElegido();
   if (resultado === null) return;
 
+  // 1. La animación (mientras tanto no se puede tocar nada)
+  const partida = estado.idPartida;
+  estado.contando = true;
+  dibujarTodo();
+  await animarPuntuacion(resultado);
+  estado.contando = false;
+  if (estado.idPartida !== partida) return; // empezó otra partida mientras tanto
+
+  // 2. Sumar los puntos
+  const puntosAntes = estado.puntos;
   estado.puntos += resultado.total;
   estado.turnosRestantes--;
   estado.ultimaJugada = resultado;
@@ -1195,9 +1252,8 @@ function puntuar() {
   const numeroDeTurno = estado.historial.length + 1;
   estado.historial.unshift(`Turno ${numeroDeTurno} · ${resultado.nombre} · ${calculo}`);
   estado.historial = estado.historial.slice(0, CONFIG.jugadasEnHistorial);
-  sonar("puntuar");
 
-  // ¿Ganó, perdió o sigue?
+  // 3. ¿Ganó, perdió o sigue?
   if (estado.puntos >= metaActual()) {
     ganarRonda();
   } else if (estado.turnosRestantes === 0) {
@@ -1206,10 +1262,80 @@ function puntuar() {
     empezarTurno();
   }
 
+  // 4. Los puntos vuelan al panel y el número sube contando
+  const panelPuntos = document.getElementById("dato-puntos");
+  contarHasta(panelPuntos, puntosAntes, estado.puntos, duracionDe(500));
   dibujarTodo();
-  animarClase("dato-puntos", "salto", 400);
-  animarClase("marcador-total", "salto", 400);
-  animarClase("marcador", "trabajando", 900); // los engranajes giran
+  numeroFlotante(panelPuntos, "+" + resultado.total, "azul");
+  animarClase("dato-turnos", "salto", 400);
+}
+
+// La máquina cuenta los puntos paso a paso:
+// base → cada dado suma su número → mult → el total sube en el tubo.
+async function animarPuntuacion(resultado) {
+  const combo = buscarCombo(estado.comboSeleccionada);
+  const elementos = document.querySelectorAll("#fila-dados .dado");
+  const base = document.getElementById("marcador-base");
+  const detalle = document.getElementById("marcador-base-detalle");
+  const mult = document.getElementById("marcador-mult");
+  const total = document.getElementById("marcador-total");
+  const pausa = duracionDe(220);
+
+  // En pantallas pequeñas la mesa puede quedar fuera de la vista: la mostramos
+  const mesa = document.querySelector(".mesa");
+  const caja = mesa.getBoundingClientRect();
+  if (caja.top < 0 || caja.bottom > window.innerHeight) {
+    mesa.scrollIntoView({ behavior: movimientoReducido ? "auto" : "smooth", block: "start" });
+    await esperar(duracionDe(350)); // esperamos a que termine de desplazarse
+  }
+
+  // Cartel con el nombre de la jugada
+  mostrarCartel(`¡${resultado.nombre}!`, combo.grande ? "grande" : "");
+  if (combo.grande) sonar("grande");
+
+  // La máquina empieza con los puntos base
+  let fichas = resultado.base;
+  document.getElementById("marcador").classList.add("activo");
+  document.getElementById("marcador-nombre").textContent = resultado.nombre;
+  base.textContent = fichas;
+  detalle.textContent = "base";
+  mult.textContent = resultado.mult;
+  total.textContent = 0;
+  await esperar(pausa);
+
+  // Cada dado que cuenta salta y suma su número
+  let nota = 440;
+  for (const posicion of resultado.posiciones) {
+    const valor = valorQueSuma(resultado.valores[posicion], estado.dados[posicion]);
+    fichas += valor;
+    base.textContent = fichas;
+    animarElemento(elementos[posicion], "contando", 300);
+    animarElemento(base, "salto", 300);
+    numeroFlotante(elementos[posicion], "+" + valor, "azul");
+    sonarTono(nota);
+    nota *= 1.12; // cada nota un poco más aguda
+    await esperar(pausa);
+  }
+  detalle.textContent = `${resultado.base} + ${resultado.sumaDados}`;
+
+  // Entra el multiplicador
+  numeroFlotante(mult, "×" + resultado.mult, "rojo");
+  animarElemento(mult.parentElement, "salto", 300);
+  sonar("mult");
+  await esperar(pausa);
+
+  // Los engranajes giran y el total sube dentro del tubo
+  animarClase("marcador", "trabajando", 900);
+  await contarHasta(total, 0, resultado.total, duracionDe(650));
+  animarElemento(total, "salto", 400);
+  sonar("puntuar");
+
+  // Las jugadas grandes hacen temblar la mesa y sueltan chispas
+  if (combo.grande) {
+    animarClase("pantalla-juego", "temblor", 400);
+    chispas(total, 30);
+  }
+  await esperar(pausa);
 }
 
 
@@ -1222,6 +1348,9 @@ function abrirTienda() {
   estado.mensajeTienda = "";
   generarOfertas();
   document.getElementById("capa").scrollTop = 0;
+  // El dinero ganado sube contando
+  contarHasta(document.getElementById("tienda-monedas"), estado.monedasAntesDelPremio, estado.monedas, duracionDe(900), "$");
+  setTimeout(() => sonar("moneda"), duracionDe(300));
 }
 
 function buscarMejora(id) {
@@ -1245,6 +1374,7 @@ function generarOfertas() {
     const mejora = disponibles.splice(indice, 1)[0];
     estado.ofertas.push(crearOferta(mejora));
   }
+  estado.ofertasNuevas = true; // las tarjetas entrarán con animación
 }
 
 function crearOferta(mejora) {
@@ -1280,11 +1410,12 @@ function motivoParaNoComprar(oferta) {
   return null;
 }
 
-function comprar(indice) {
+function comprar(indice, boton) {
   const oferta = estado.ofertas[indice];
   if (motivoParaNoComprar(oferta) !== null) return;
 
   const mejora = oferta.mejora;
+  const monedasAntes = estado.monedas;
   estado.monedas -= mejora.precio;
   estado.stats.monedasGastadas += mejora.precio;
   estado.compras[mejora.id] = (estado.compras[mejora.id] || 0) + 1;
@@ -1305,8 +1436,13 @@ function comprar(indice) {
     estado.mensajeTienda = `Compraste ${mejora.nombre}. Úsalo durante la ronda desde la caja de objetos.`;
   }
 
+  // Efectos: el precio sale flotando y el dinero baja contando
   sonar("comprar");
+  numeroFlotante(boton, `-$${mejora.precio}`, "oro");
+  chispas(boton, 14);
+  contarHasta(document.getElementById("tienda-monedas"), monedasAntes, estado.monedas, duracionDe(400), "$");
   dibujarTodo();
+  animarElemento(document.querySelectorAll(".oferta")[indice], "comprada", 400);
 }
 
 // Añade una mejora a los iconos del panel (si ya estaba, suma 1 a la cantidad).
@@ -1327,7 +1463,9 @@ function agregarMejoraActiva(mejora, nombre, descripcion) {
 
 function renovarTienda() {
   if (estado.monedas < CONFIG.precioRenovar) return;
+  const monedasAntes = estado.monedas;
   estado.monedas -= CONFIG.precioRenovar;
+  contarHasta(document.getElementById("tienda-monedas"), monedasAntes, estado.monedas, duracionDe(400), "$");
   estado.stats.monedasGastadas += CONFIG.precioRenovar;
   generarOfertas();
   estado.mensajeTienda = "Tienda renovada.";
@@ -1363,6 +1501,10 @@ function usarObjetoElegido() {
   const objeto = estado.objetos[indice];
   const seUso = objeto.usar();
   if (seUso) {
+    // Efecto sobre la casilla antes de vaciarla
+    const casilla = document.querySelectorAll(".ranura")[indice];
+    numeroFlotante(casilla, "¡Usado!", "violeta");
+    chispas(casilla, 12);
     estado.objetos.splice(indice, 1); // se gasta
     estado.objetoElegido = null;
     sonar("objeto");
@@ -1383,7 +1525,7 @@ function usarObjetoElegido() {
    ------------------------------------------------------------ */
 
 function guardarPartida() {
-  if (estado.pantalla !== "juego" || estado.animando) return;
+  if (estado.pantalla !== "juego" || estado.animando || estado.contando) return;
   if (estado.fase !== "jugando" && estado.fase !== "tienda") return;
 
   const copia = { ...estado };
@@ -1492,51 +1634,46 @@ function caraHTML(valor) {
 
 function dibujarMenu() {
   const guardada = leerGuardado(CLAVE_PARTIDA);
-  const botonCargar = document.getElementById("menu-cargar");
-  botonCargar.disabled = guardada === null;
+
+  // «Cargar partida» solo aparece si hay algo guardado
+  document.getElementById("menu-cargar").hidden = guardada === null;
   if (guardada) {
-    let detalle = `Ronda ${guardada.ronda} de ${totalRondas()} · $${guardada.monedas}`;
-    if (guardada.fase === "tienda") detalle += " · en la tienda";
-    document.getElementById("menu-cargar-detalle").textContent = detalle;
-  } else {
-    document.getElementById("menu-cargar-detalle").textContent = "No hay partida guardada";
+    document.getElementById("menu-cargar-detalle").textContent = `Ronda ${guardada.ronda} · $${guardada.monedas}`;
   }
 
-  document.getElementById("menu-nueva-detalle").textContent =
-    `Dificultad: ${DIFICULTADES[opciones.dificultad].nombre}`;
+  // El botón naranja es «Cargar partida» si existe; si no, «Partida nueva»
+  const botonNueva = document.getElementById("menu-nueva");
+  botonNueva.classList.toggle("boton-menu-principal", guardada === null);
+  document.getElementById("menu-nueva-texto").textContent =
+    confirmacionPendiente === "nueva" ? "¿Empezar de cero? Toca otra vez" : "Partida nueva";
 
-  document.getElementById("menu-aviso").textContent = confirmacionPendiente === "nueva"
-    ? "Ya tienes una partida guardada. Toca «Partida nueva» otra vez para empezar de cero."
-    : "";
-
+  // Récord (solo si ya terminaste alguna partida)
   const record = leerGuardado(CLAVE_RECORD);
-  let textoRecord = "Aún no has terminado ninguna partida.";
-  if (record) {
-    const victorias = record.victorias === 1 ? "1 victoria" : `${record.victorias} victorias`;
-    textoRecord = `Récord: ${record.mejorRonda} rondas superadas · ${record.mejorPuntos} puntos · ${victorias} en ${record.partidas} partidas`;
-  }
-  document.getElementById("menu-record").textContent = textoRecord;
+  document.getElementById("menu-record").textContent = record
+    ? `Récord: ${record.mejorRonda} rondas · ${record.mejorPuntos} puntos`
+    : "";
 }
 
 function dibujarPanel() {
   const meta = metaActual();
-  document.getElementById("dato-puntos").textContent = estado.puntos;
+  // Si un número está subiendo con animación (contarHasta), no lo tocamos
+  const puntos = document.getElementById("dato-puntos");
+  if (!puntos.conteo) puntos.textContent = estado.puntos;
   document.getElementById("dato-meta").textContent = meta;
   document.getElementById("dato-ronda").textContent = estado.ronda;
   document.getElementById("dato-rondas-total").textContent = "/" + totalRondas();
   document.getElementById("dato-turnos").textContent = estado.turnosRestantes;
-  document.getElementById("dato-monedas").textContent = "$" + estado.monedas;
+  const monedas = document.getElementById("dato-monedas");
+  if (!monedas.conteo) monedas.textContent = "$" + estado.monedas;
 
   // Barra de progreso hacia la meta (máximo 100 %)
   const porcentaje = Math.min(100, (estado.puntos / meta) * 100);
   document.getElementById("barra-relleno").style.width = porcentaje + "%";
 
-  // Mejoras activas: un icono por cada una
+  // Mejoras activas: un icono por cada una (la fila se oculta si no hay ninguna)
+  document.getElementById("fila-mejoras").hidden = estado.mejorasActivas.length === 0;
   const bandeja = document.getElementById("lista-mejoras");
   bandeja.innerHTML = "";
-  if (estado.mejorasActivas.length === 0) {
-    bandeja.innerHTML = '<span class="vacio">Ninguna todavía. Se compran en la tienda.</span>';
-  }
   for (const mejora of estado.mejorasActivas) {
     const boton = document.createElement("button");
     boton.type = "button";
@@ -1677,7 +1814,7 @@ function dibujarBotones() {
   botonPuntuar.textContent = resultado !== null ? `Puntuar ${resultado.total}` : "Puntuar";
 
   // «Menú» no se puede usar mientras los dados giran o se cierra la ronda
-  document.getElementById("btn-menu").disabled = estado.animando || estado.fase === "pausa";
+  document.getElementById("btn-menu").disabled = estado.animando || estado.contando || estado.fase === "pausa";
 }
 
 // Caja de objetos: 3 ranuras. Toca una para elegirla y luego «Usar».
@@ -1721,6 +1858,7 @@ function dibujarObjetos() {
 
 // El marcador muestra la combinación elegida, o la última que anotaste.
 function dibujarMarcador() {
+  if (estado.contando) return; // durante la animación lo maneja animarPuntuacion()
   let resultado = puedeJugar() ? resultadoElegido() : null;
   let titulo = "Elige una combinación";
 
@@ -1773,7 +1911,7 @@ function dibujarCombos() {
   for (const combo of COMBINACIONES) {
     // Solo calculamos si hay dados quietos sobre la mesa
     let resultado = null;
-    if (estado.yaLanzo && puedeJugar()) {
+    if (estado.yaLanzo && !estado.animando && estado.fase === "jugando") {
       resultado = calcularPuntos(combo);
     }
 
@@ -1784,7 +1922,7 @@ function dibujarCombos() {
     boton.type = "button";
     boton.className = "combo";
     boton.dataset.combo = combo.id;
-    boton.disabled = resultado === null;
+    boton.disabled = resultado === null || !puedeJugar();
     if (estado.comboSeleccionada === combo.id) boton.classList.add("seleccionada");
     if (prohibida) boton.classList.add("prohibida");
 
@@ -1848,7 +1986,8 @@ const NOMBRES_DE_TIPO = {
 
 function dibujarTienda() {
   document.getElementById("tienda-antetitulo").textContent = `Ronda ${estado.ronda} superada`;
-  document.getElementById("tienda-monedas").textContent = "$" + estado.monedas;
+  const monedas = document.getElementById("tienda-monedas");
+  if (!monedas.conteo) monedas.textContent = "$" + estado.monedas;
   document.getElementById("mensaje-tienda").textContent = estado.mensajeTienda;
 
   // Explicación del premio
@@ -1869,6 +2008,7 @@ function dibujarTienda() {
     tarjeta.className = "oferta";
     tarjeta.dataset.tipo = oferta.mejora.tipo;
     if (oferta.vendida) tarjeta.classList.add("vendida");
+    if (estado.ofertasNuevas) tarjeta.classList.add("nueva"); // entran con animación
 
     tarjeta.innerHTML = `
       <div class="oferta-icono">${iconoSVG(oferta.mejora.icono, oferta.mejora.colores)}</div>
@@ -1882,11 +2022,13 @@ function dibujarTienda() {
     boton.className = "boton boton-comprar";
     boton.textContent = oferta.vendida ? "Comprado" : `Comprar $${oferta.mejora.precio}`;
     boton.disabled = motivo !== null;
-    boton.addEventListener("click", () => comprar(indice));
+    boton.addEventListener("click", () => comprar(indice, boton));
     tarjeta.appendChild(boton);
 
     contenedor.appendChild(tarjeta);
   });
+
+  estado.ofertasNuevas = false; // solo se animan la primera vez que se dibujan
 
   if (estado.ofertas.length === 0) {
     contenedor.innerHTML = '<p class="vacio">No quedan mejoras disponibles.</p>';
@@ -2023,18 +2165,112 @@ function dibujarDadosDelMenu() {
   contenedor.innerHTML = html;
 }
 
-// Añade una clase un momento para que se vea una animación.
-function animarClase(id, clase, milisegundos) {
-  const elemento = document.getElementById(id);
+
+
+/* ------------------------------------------------------------
+   16. ANIMACIONES Y NÚMEROS
+   Pequeños efectos que hacen el juego más vistoso:
+   números que flotan, chispas, carteles y contadores.
+   ------------------------------------------------------------ */
+
+// ¿La persona pidió «menos movimiento» en su sistema? Entonces no animamos.
+const movimientoReducido = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// Ajusta una duración: con «Rápida» dura menos de la mitad; sin movimiento, 0.
+function duracionDe(milisegundos) {
+  if (movimientoReducido) return 0;
+  if (opciones.velocidad === "rapida") return Math.round(milisegundos * 0.45);
+  return milisegundos;
+}
+
+// Espera unos milisegundos. Se usa con "await" para encadenar pasos.
+function esperar(milisegundos) {
+  return new Promise((resolver) => setTimeout(resolver, milisegundos));
+}
+
+// Añade una clase un momento para que se vea una animación de style.css.
+function animarElemento(elemento, clase, milisegundos) {
+  if (!elemento) return;
   elemento.classList.remove(clase);
   void elemento.offsetWidth; // truco: reinicia la animación para que se repita
   elemento.classList.add(clase);
   setTimeout(() => elemento.classList.remove(clase), milisegundos);
 }
 
+// Lo mismo, pero buscando el elemento por su id.
+function animarClase(id, clase, milisegundos) {
+  animarElemento(document.getElementById(id), clase, milisegundos);
+}
+
+// Hace que un número suba (o baje) poco a poco hasta su valor final.
+// Mientras cuenta, el elemento tiene "conteo" y las funciones de dibujo no lo pisan.
+function contarHasta(elemento, desde, hasta, duracion, prefijo = "") {
+  const esteConteo = {}; // marca única de esta animación
+  elemento.conteo = esteConteo;
+  return new Promise((resolver) => {
+    const inicio = performance.now();
+    function paso(ahora) {
+      if (elemento.conteo !== esteConteo) return resolver(); // otra animación la reemplazó
+      const avance = duracion > 0 ? Math.min(1, (ahora - inicio) / duracion) : 1;
+      elemento.textContent = prefijo + Math.round(desde + (hasta - desde) * avance);
+      if (avance < 1) {
+        requestAnimationFrame(paso);
+      } else {
+        elemento.conteo = null;
+        resolver();
+      }
+    }
+    requestAnimationFrame(paso);
+  });
+}
+
+// Muestra un texto que sube y se desvanece encima de un elemento (ej. "+6").
+// color: "azul", "rojo", "oro" o "violeta" (ver .numero-flotante en style.css)
+function numeroFlotante(elemento, texto, color) {
+  if (!elemento || movimientoReducido) return;
+  const caja = elemento.getBoundingClientRect();
+  const numero = document.createElement("span");
+  numero.className = "numero-flotante " + color;
+  numero.textContent = texto;
+  numero.style.left = caja.left + caja.width / 2 + (Math.random() * 16 - 8) + "px";
+  numero.style.top = caja.top + "px";
+  document.body.appendChild(numero);
+  setTimeout(() => numero.remove(), 1000);
+}
+
+const COLORES_CHISPAS = ["var(--laton-claro)", "var(--naranja)", "var(--azul)", "var(--rojo)", "var(--blanco)"];
+
+// Lanza cuadraditos de colores desde el centro de un elemento.
+function chispas(elemento, cantidad) {
+  if (!elemento || movimientoReducido) return;
+  const caja = elemento.getBoundingClientRect();
+  for (let i = 0; i < cantidad; i++) {
+    const chispa = document.createElement("span");
+    chispa.className = "chispa";
+    const angulo = Math.random() * Math.PI * 2;
+    const distancia = 40 + Math.random() * 90;
+    chispa.style.left = caja.left + caja.width / 2 + "px";
+    chispa.style.top = caja.top + caja.height / 2 + "px";
+    chispa.style.background = COLORES_CHISPAS[i % COLORES_CHISPAS.length];
+    // La dirección del vuelo se pasa al CSS con dos variables
+    chispa.style.setProperty("--dx", Math.cos(angulo) * distancia + "px");
+    chispa.style.setProperty("--dy", Math.sin(angulo) * distancia - 30 + "px");
+    document.body.appendChild(chispa);
+    setTimeout(() => chispa.remove(), 900);
+  }
+}
+
+// Cartel grande sobre la mesa. tipo: "" (normal), "grande" (dorado) o "jefe" (rojo).
+function mostrarCartel(texto, tipo) {
+  const cartel = document.getElementById("cartel");
+  document.getElementById("cartel-texto").textContent = texto;
+  cartel.className = "cartel " + tipo;
+  animarElemento(cartel, "visible", duracionDe(1300) || 1300);
+}
+
 
 /* ------------------------------------------------------------
-   16. EVENTOS E INICIO
+   17. EVENTOS E INICIO
    ------------------------------------------------------------ */
 
 function abrirReglas() {
